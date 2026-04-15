@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>@whatap/sourcemap-upload-vite-plugin — 문서</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" />
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/typescript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/bash.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1f2328;
+    --muted: #656d76;
+    --border: #d0d7de;
+    --accent: #0969da;
+    --code-bg: #f6f8fa;
+    --sidebar-bg: #f6f8fa;
+    --hover: #eaeef2;
+    --warn-bg: #fff8c5;
+    --warn-border: #d4a72c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --border: #30363d;
+      --accent: #2f81f7;
+      --code-bg: #161b22;
+      --sidebar-bg: #0d1117;
+      --hover: #1f242c;
+      --warn-bg: #3d2c00;
+      --warn-border: #d4a72c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.6;
+    font-size: 16px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
+  }
+  aside {
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    padding: 24px 20px;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+  aside h2 {
+    margin: 0 0 16px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  aside .brand {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--fg);
+    word-break: break-all;
+  }
+  aside .version {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  aside ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: section;
+  }
+  aside ol li {
+    counter-increment: section;
+    margin: 2px 0;
+  }
+  aside ol li a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 14px;
+    transition: background 0.15s;
+  }
+  aside ol li a::before {
+    content: counter(section) ". ";
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  aside ol li a:hover { background: var(--hover); }
+  aside ol li a.active { background: var(--hover); color: var(--accent); font-weight: 600; }
+  main {
+    padding: 48px 56px 120px;
+    max-width: 960px;
+  }
+  main header h1 {
+    font-size: 32px;
+    margin: 0 0 8px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  main header .subtitle {
+    color: var(--muted);
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  main header .badges {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0 32px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  section { margin-bottom: 48px; scroll-margin-top: 16px; }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    margin: 0 0 20px;
+  }
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 24px 0 12px;
+  }
+  p { margin: 0 0 12px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol.content-list {
+    padding-left: 24px;
+    margin: 0 0 12px;
+  }
+  ul li, ol.content-list li { margin: 4px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.9em;
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--code-bg);
+    font-weight: 600;
+  }
+  td code { font-size: 12px; }
+  .center { text-align: center; }
+  blockquote {
+    margin: 16px 0;
+    padding: 12px 16px;
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn-border);
+    border-radius: 4px;
+    color: var(--fg);
+  }
+  blockquote p { margin: 0; }
+  .anchor {
+    color: var(--muted);
+    text-decoration: none;
+    margin-left: 8px;
+    opacity: 0;
+    font-weight: 400;
+    font-size: 0.8em;
+  }
+  h2:hover .anchor, h3:hover .anchor { opacity: 1; }
+  footer {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 32px 24px 80px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">@whatap/sourcemap-upload-vite-plugin</div>
+    <div class="version">v0.1.0 · 문서</div>
+    <h2>목차</h2>
+    <ol>
+      <li><a href="#overview">개요</a></li>
+      <li><a href="#install">설치</a></li>
+      <li><a href="#options">설정 옵션</a></li>
+      <li><a href="#usage">사용 예시</a></li>
+      <li><a href="#token">API 토큰 발급</a></li>
+      <li><a href="#how-it-works">동작 원리</a></li>
+      <li><a href="#troubleshooting">트러블슈팅</a></li>
+      <li><a href="#license">라이선스</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <header>
+      <h1>@whatap/sourcemap-upload-vite-plugin</h1>
+      <div class="subtitle">Vite 빌드 완료 후 생성된 <code>.map</code> 파일을 WhaTap 서버로 자동 업로드하는 Vite 플러그인.</div>
+      <div class="badges">
+        <span class="badge">Vite 4 / 5</span>
+        <span class="badge">TypeScript</span>
+        <span class="badge">Rollup plugin</span>
+        <span class="badge">MIT</span>
+      </div>
+    </header>
+
+    <section id="overview">
+      <h2>1. 개요 <a class="anchor" href="#overview">#</a></h2>
+      <p>브라우저에서 발생한 JavaScript 에러를 WhaTap BRM(Browser Real-user Monitoring)이 수집할 때, 난독화된 스택트레이스를 원본 소스 위치로 복원하려면 sourcemap이 필요합니다. 이 플러그인은 Vite 빌드가 끝난 직후 output 디렉토리에 남은 <code>.map</code> 파일들을 WhaTap 서버로 업로드해 해당 과정을 자동화합니다.</p>
+      <ul>
+        <li>Vite 4/5 호환 (Rollup 플러그인 인터페이스)</li>
+        <li><code>closeBundle</code> 훅에서 실행 → 빌드 산출물이 모두 기록된 뒤 업로드</li>
+        <li>업로드 실패는 경고만 출력, 빌드는 실패시키지 않음</li>
+        <li>업로드 후 <code>.map</code> 파일 삭제 옵션 지원 (소스 유출 방지)</li>
+      </ul>
+    </section>
+
+    <section id="install">
+      <h2>2. 설치 <a class="anchor" href="#install">#</a></h2>
+<pre><code class="language-bash">npm install -D @whatap/sourcemap-upload-vite-plugin
+# or
+yarn add -D @whatap/sourcemap-upload-vite-plugin
+# or
+pnpm add -D @whatap/sourcemap-upload-vite-plugin</code></pre>
+    </section>
+
+    <section id="options">
+      <h2>3. 설정 옵션 <a class="anchor" href="#options">#</a></h2>
+      <table>
+        <thead>
+          <tr><th>옵션</th><th>타입</th><th class="center">필수</th><th>기본값</th><th>설명</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>apiUrl</code></td><td><code>string</code></td><td class="center">✅</td><td>-</td><td>WhaTap API 베이스 URL (예: <code>https://service.whatap.io</code>)</td></tr>
+          <tr><td><code>pcode</code></td><td><code>string | number</code></td><td class="center">✅</td><td>-</td><td>프로젝트 코드 (WhaTap 대시보드에서 확인)</td></tr>
+          <tr><td><code>apiToken</code></td><td><code>string</code></td><td class="center">✅</td><td>-</td><td>API 토큰 (<code>x-whatap-token</code> 헤더로 전송)</td></tr>
+          <tr><td><code>version</code></td><td><code>string</code></td><td class="center">✅</td><td>-</td><td>소스맵 버전 식별자 (배포 버전과 매칭)</td></tr>
+          <tr><td><code>host</code></td><td><code>string</code></td><td class="center">✅</td><td>-</td><td>웹 앱이 배포된 호스트 (예: <code>app.example.com</code>)</td></tr>
+          <tr><td><code>deleteAfterUpload</code></td><td><code>boolean</code></td><td class="center">❌</td><td><code>false</code></td><td>업로드 성공 후 <code>.map</code> 파일을 빌드 산출물에서 삭제</td></tr>
+          <tr><td><code>include</code></td><td><code>RegExp | RegExp[]</code></td><td class="center">❌</td><td>-</td><td>지정된 패턴에 매칭되는 <code>.map</code> 파일만 업로드</td></tr>
+          <tr><td><code>exclude</code></td><td><code>RegExp | RegExp[]</code></td><td class="center">❌</td><td>-</td><td>지정된 패턴에 매칭되는 <code>.map</code> 파일은 제외</td></tr>
+          <tr><td><code>silent</code></td><td><code>boolean</code></td><td class="center">❌</td><td><code>false</code></td><td>콘솔 로그/경고 출력 억제</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="usage">
+      <h2>4. 사용 예시 <a class="anchor" href="#usage">#</a></h2>
+
+      <h3>기본 사용</h3>
+<pre><code class="language-typescript">// vite.config.ts
+import { defineConfig } from 'vite';
+import whatapSourcemapUpload from '@whatap/sourcemap-upload-vite-plugin';
+
+export default defineConfig({
+  build: {
+    sourcemap: true, // .map 파일을 생성해야 업로드할 게 있음
+  },
+  plugins: [
+    whatapSourcemapUpload({
+      apiUrl: 'https://service.whatap.io',
+      pcode: 12345,
+      apiToken: 'YOUR_API_TOKEN',
+      version: '1.0.0',
+      host: 'app.example.com',
+    }),
+  ],
+});</code></pre>
+
+      <h3>CI/CD 환경변수 사용 (권장)</h3>
+      <p>API 토큰은 절대 코드에 하드코딩하지 마세요. 환경변수로 주입하는 것을 권장합니다.</p>
+<pre><code class="language-typescript">// vite.config.ts
+import { defineConfig } from 'vite';
+import whatapSourcemapUpload from '@whatap/sourcemap-upload-vite-plugin';
+
+export default defineConfig({
+  build: { sourcemap: true },
+  plugins: [
+    whatapSourcemapUpload({
+      apiUrl: process.env.WHATAP_API_URL || 'https://service.whatap.io',
+      pcode: Number(process.env.WHATAP_PCODE),
+      apiToken: process.env.WHATAP_TOKEN!,
+      version: process.env.BUILD_VERSION || process.env.GIT_SHA || 'dev',
+      host: process.env.DEPLOY_HOST || 'localhost',
+      silent: process.env.CI !== 'true',
+    }),
+  ],
+});</code></pre>
+
+      <p>GitHub Actions 예시:</p>
+<pre><code class="language-yaml">- name: Build &amp; Upload Sourcemap
+  env:
+    WHATAP_TOKEN: ${{ secrets.WHATAP_TOKEN }}
+    WHATAP_PCODE: ${{ secrets.WHATAP_PCODE }}
+    BUILD_VERSION: ${{ github.sha }}
+    DEPLOY_HOST: app.example.com
+  run: npm run build</code></pre>
+
+      <h3>deleteAfterUpload (운영 배포 시 권장)</h3>
+      <p>프로덕션에 <code>.map</code> 파일이 함께 배포되면 원본 소스가 노출될 수 있습니다. 업로드 후 삭제하세요.</p>
+<pre><code class="language-typescript">whatapSourcemapUpload({
+  apiUrl: 'https://service.whatap.io',
+  pcode: 12345,
+  apiToken: process.env.WHATAP_TOKEN!,
+  version: '1.0.0',
+  host: 'app.example.com',
+  deleteAfterUpload: true, // ← 업로드 후 dist/*.map 제거
+})</code></pre>
+
+      <h3>include / exclude 필터</h3>
+<pre><code class="language-typescript">whatapSourcemapUpload({
+  // ...
+  exclude: [/vendor/, /node_modules/],
+  // or
+  include: /assets\/.+\.js\.map$/,
+})</code></pre>
+
+      <h3>모드에 따라 선택적으로 활성화</h3>
+<pre><code class="language-typescript">export default defineConfig(({ mode }) =&gt; ({
+  build: { sourcemap: mode === 'production' },
+  plugins: [
+    ...(mode === 'production'
+      ? [
+          whatapSourcemapUpload({
+            apiUrl: 'https://service.whatap.io',
+            pcode: 12345,
+            apiToken: process.env.WHATAP_TOKEN!,
+            version: process.env.BUILD_VERSION!,
+            host: 'app.example.com',
+            deleteAfterUpload: true,
+          }),
+        ]
+      : []),
+  ],
+}));</code></pre>
+    </section>
+
+    <section id="token">
+      <h2>5. API 토큰 발급 방법 <a class="anchor" href="#token">#</a></h2>
+      <ol class="content-list">
+        <li>WhaTap 대시보드(<a href="https://service.whatap.io" target="_blank" rel="noopener">https://service.whatap.io</a>)에 로그인합니다.</li>
+        <li><strong>좌측 메뉴 &gt; 관리 &gt; 프로젝트 관리 &gt; API 토큰 발급</strong>으로 이동합니다.</li>
+        <li><strong>토큰 발급</strong> 버튼을 클릭해 새 토큰을 생성합니다.
+          <ul><li>권한은 해당 프로젝트의 sourcemap 업로드 권한을 포함해야 합니다.</li></ul>
+        </li>
+        <li>생성된 토큰 문자열을 복사해 CI/CD 시크릿 또는 <code>.env</code> 파일에 저장합니다.</li>
+      </ol>
+      <blockquote><p>⚠️ 토큰은 재확인이 불가능한 경우가 많으므로 발급 즉시 안전한 곳에 보관하세요. 노출된 토큰은 즉시 폐기하고 재발급받으세요.</p></blockquote>
+      <p><code>pcode</code>(프로젝트 코드)는 대시보드 URL 또는 프로젝트 설정 페이지 상단에서 확인할 수 있습니다.</p>
+    </section>
+
+    <section id="how-it-works">
+      <h2>6. 동작 원리 <a class="anchor" href="#how-it-works">#</a></h2>
+      <ol class="content-list">
+        <li><strong>훅</strong>: Rollup/Vite의 <code>closeBundle</code> 훅에서 실행됩니다. 모든 번들 파일이 디스크에 기록된 직후 호출되므로 <code>.map</code> 파일이 안전하게 존재합니다.</li>
+        <li><strong>출력 디렉토리 결정</strong>: <code>configResolved</code> 훅에서 Vite 설정의 <code>build.outDir</code>을 읽어 절대경로로 변환합니다 (기본값 <code>dist</code>).</li>
+        <li><strong>파일 수집</strong>: 출력 디렉토리를 재귀적으로 탐색해 <code>.map</code> 확장자 파일을 모두 수집합니다.</li>
+        <li><strong>필터링</strong>: <code>include</code> / <code>exclude</code> 정규식이 지정되면 출력 디렉토리 기준 상대경로로 필터링합니다.</li>
+        <li><strong>업로드</strong>: 각 파일을 순차적으로 다음 요청으로 전송합니다.
+<pre><code class="language-http">POST {apiUrl}/open/api/pcode/{pcode}/sourcemap/data/upload
+     ?version={version}&amp;host={host}
+Headers:
+  x-whatap-token: {apiToken}
+  Content-Type: multipart/form-data; boundary=...
+Body:
+  sourcemap=&lt;파일 내용&gt; (filename=상대경로)</code></pre>
+        </li>
+        <li><strong>후처리</strong>: 업로드 성공 시 <code>deleteAfterUpload</code>가 <code>true</code>면 해당 <code>.map</code> 파일을 삭제합니다.</li>
+        <li><strong>에러 처리</strong>: 개별 파일 업로드 실패는 경고 로그만 출력하고 다음 파일로 진행합니다. 플러그인 전체가 실패해도 빌드는 성공으로 처리됩니다.</li>
+      </ol>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>7. 트러블슈팅 <a class="anchor" href="#troubleshooting">#</a></h2>
+
+      <h3>업로드가 전혀 실행되지 않음</h3>
+      <ul>
+        <li><code>build.sourcemap</code>이 <code>true</code>인지 확인하세요. <code>.map</code> 파일이 생성되지 않으면 업로드할 것이 없습니다.</li>
+        <li><code>dev</code> 모드에서는 플러그인이 동작하지 않습니다 (<code>apply: 'build'</code>).</li>
+        <li><code>silent: true</code>로 설정하면 로그가 보이지 않습니다. 디버깅 시 제거하세요.</li>
+      </ul>
+
+      <h3>HTTP 401 Unauthorized</h3>
+      <ul>
+        <li><code>apiToken</code> 값이 잘못되었거나 만료되었습니다. WhaTap 대시보드에서 재발급하세요.</li>
+        <li>환경변수가 실제로 주입되었는지 확인하세요 (<code>echo $WHATAP_TOKEN</code>).</li>
+        <li>헤더 이름은 <code>x-whatap-token</code>이며 플러그인이 자동으로 설정합니다.</li>
+      </ul>
+
+      <h3>HTTP 404 Not Found</h3>
+      <ul>
+        <li><code>apiUrl</code>이 잘못되었을 가능성이 큽니다. 끝에 <code>/</code>가 있어도 자동 제거되지만 경로 중간에 오타가 없는지 확인하세요.</li>
+        <li><code>pcode</code>가 해당 API 서버에 존재하지 않는 프로젝트일 수 있습니다.</li>
+        <li>리전별 API URL이 다를 수 있으니 대시보드에서 안내되는 정확한 엔드포인트를 사용하세요.</li>
+      </ul>
+
+      <h3>HTTP 400 Bad Request</h3>
+      <ul>
+        <li><code>version</code> 또는 <code>host</code> 값이 비어 있거나 형식이 잘못되었습니다.</li>
+        <li>파일 크기 제한을 초과했을 수 있습니다. 번들 분할을 고려하세요.</li>
+      </ul>
+
+      <h3>네트워크 에러 (<code>ECONNREFUSED</code>, <code>ETIMEDOUT</code>, <code>ENOTFOUND</code>)</h3>
+      <ul>
+        <li>사내망/방화벽에서 WhaTap 도메인으로의 아웃바운드 HTTPS가 허용되어 있는지 확인하세요.</li>
+        <li>프록시 환경이라면 <code>HTTPS_PROXY</code> 환경변수 설정이 필요할 수 있습니다.</li>
+        <li>온프레미스 서버 사용 시 <code>apiUrl</code>을 해당 서버 주소(HTTP 허용 시 <code>http://...</code>)로 정확히 지정했는지 확인하세요.</li>
+      </ul>
+
+      <h3>업로드는 됐는데 대시보드에서 에러가 매핑되지 않음</h3>
+      <ul>
+        <li>BRM 에이전트 설정의 <code>version</code>과 플러그인의 <code>version</code>이 <strong>정확히 동일한 문자열</strong>이어야 합니다.</li>
+        <li><code>host</code>도 마찬가지로 BRM 에이전트가 수집하는 <code>host</code>와 일치해야 합니다.</li>
+        <li>업로드된 소스맵 파일명(상대경로)과 실제 브라우저에서 로드되는 <code>//# sourceMappingURL=...</code> 이름이 대응되는지 확인하세요.</li>
+      </ul>
+
+      <h3>빌드는 성공했는데 <code>.map</code> 파일이 여전히 남아있음</h3>
+      <ul>
+        <li><code>deleteAfterUpload: true</code>는 <strong>업로드에 성공한 파일만</strong> 삭제합니다. 실패한 파일은 남습니다.</li>
+        <li>로그에서 <code>Failed to upload ...</code> 경고를 확인하고 위 트러블슈팅을 참고하세요.</li>
+      </ul>
+    </section>
+
+    <section id="license">
+      <h2>8. 라이선스 <a class="anchor" href="#license">#</a></h2>
+      <p>MIT</p>
+    </section>
+
+    <footer>
+      © WhaTap · <code>@whatap/sourcemap-upload-vite-plugin</code> v0.1.0
+    </footer>
+  </main>
+</div>
+
+<script>
+  hljs.highlightAll();
+
+  const links = document.querySelectorAll('aside ol li a');
+  const sections = Array.from(document.querySelectorAll('main section'));
+  const byId = new Map(Array.from(links).map(a => [a.getAttribute('href').slice(1), a]));
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(a => a.classList.remove('active'));
+        const link = byId.get(entry.target.id);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
